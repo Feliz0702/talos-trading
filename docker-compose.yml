@@ -1,0 +1,212 @@
+# ============================================
+# Talos Crypto Trading System v2.0
+# Docker Compose 配置
+# ============================================
+
+version: '3.8'
+
+services:
+  # ========== 主交易系統 ==========
+  trading-system:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: talos-trading
+    restart: unless-stopped
+    
+    # 環境變數
+    env_file:
+      - .env
+    
+    environment:
+      - TRADING_MODE=paper
+      - LOG_LEVEL=INFO
+      - TZ=UTC
+    
+    # 數據卷（持久化）
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./models:/app/models
+      - ./config:/app/config:ro
+    
+    # 端口映射
+    ports:
+      - "8501:8501"  # Streamlit 儀表板
+    
+    # 網絡
+    networks:
+      - talos-network
+    
+    # 資源限制
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4G
+        reservations:
+          cpus: '1.0'
+          memory: 2G
+    
+    # 健康檢查
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; sys.exit(0)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    
+    # 日誌配置
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ========== Streamlit 儀表板（可選，單獨服務）==========
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: talos-dashboard
+    restart: unless-stopped
+    
+    env_file:
+      - .env
+    
+    command: ["streamlit", "run", "dashboard.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    
+    volumes:
+      - ./data:/app/data:ro
+      - ./logs:/app/logs:ro
+    
+    ports:
+      - "8502:8501"
+    
+    networks:
+      - talos-network
+    
+    depends_on:
+      - trading-system
+    
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 2G
+
+  # ========== PostgreSQL 數據庫（可選，生產環境推薦）==========
+  postgres:
+    image: postgres:15-alpine
+    container_name: talos-postgres
+    restart: unless-stopped
+    
+    environment:
+      POSTGRES_DB: talos_crypto
+      POSTGRES_USER: talos
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me_in_production}
+    
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/init_db.sql:/docker-entrypoint-initdb.d/init.sql
+    
+    ports:
+      - "5432:5432"
+    
+    networks:
+      - talos-network
+    
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U talos"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ========== Redis 緩存（可選，提升性能）==========
+  redis:
+    image: redis:7-alpine
+    container_name: talos-redis
+    restart: unless-stopped
+    
+    command: redis-server --appendonly yes
+    
+    volumes:
+      - redis-data:/data
+    
+    ports:
+      - "6379:6379"
+    
+    networks:
+      - talos-network
+    
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ========== Prometheus 監控（可選）==========
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: talos-prometheus
+    restart: unless-stopped
+    
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+    
+    ports:
+      - "9090:9090"
+    
+    networks:
+      - talos-network
+
+  # ========== Grafana 可視化（可選）==========
+  grafana:
+    image: grafana/grafana:latest
+    container_name: talos-grafana
+    restart: unless-stopped
+    
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_INSTALL_PLUGINS=grafana-clock-panel
+    
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+    
+    ports:
+      - "3000:3000"
+    
+    networks:
+      - talos-network
+    
+    depends_on:
+      - prometheus
+
+# ========== 網絡配置 ==========
+networks:
+  talos-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+# ========== 數據卷 ==========
+volumes:
+  postgres-data:
+    driver: local
+  redis-data:
+    driver: local
+  prometheus-data:
+    driver: local
+  grafana-data:
+    driver: local

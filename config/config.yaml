@@ -1,0 +1,331 @@
+# 加密貨幣 AI 動態篩選系統配置
+# 版本: 2.0 (支援合約交易，移除合規限制)
+
+system:
+  name: "Crypto AI Trading System"
+  version: "2.0.0"
+  environment: "development"  # development, production
+  timezone: "UTC"
+  restart_on_disconnect: true
+  daily_disconnect_window: "03:00-03:15"  # 維護窗口
+  
+# ==================== 交易設定 ====================
+trading:
+  mode: "paper"  # paper (模擬), real (實盤)
+  initial_capital: 100.0  # USD
+  
+  # 交易類型
+  spot_enabled: true           # 現貨交易
+  futures_enabled: true        # 永續合約
+  
+  # 交易對格式強制規定
+  symbol_format: "XXX/USDT"   # 必須符合此格式
+  
+  # 槓桿設定
+  leverage:
+    spot: 1.0                  # 現貨無槓桿
+    futures_max: 10.0          # 合約最大10倍
+    futures_default: 3.0       # 合約預設3倍
+    auto_adjust: true          # 根據波動率自動調整
+  
+  # 倉位限制
+  max_position_per_symbol: 30.0      # 單幣種最大 $30
+  max_simultaneous_positions: 5      # 總持倉數
+  max_spot_positions: 3              # 最大現貨倉位
+  max_futures_positions: 5           # 最大合約倉位
+  
+  # 風險參數
+  risk_per_trade: 0.1               # 單筆風險 10%
+  max_daily_loss: 0.15              # 單日最大虧損 15%
+  max_weekly_loss: 0.30             # 單週最大虧損 30%
+  
+  # 海龜策略參數
+  turtle:
+    entry_period: 20               # 突破週期
+    exit_period: 10                # 出場週期
+    stop_loss_multiplier: 2.0      # 止損倍數（N值）
+    take_profit_multiplier: 4.0    # 止盈倍數（N值）
+    position_adjustment: 0.5       # 加倉間距
+    max_pyramid_units: 3           # 最大加倉次數
+
+    adaptive:
+      enabled: false
+      rules:
+        - name: "low_vol"
+          max_atr_percent: 4.0
+          entry_period: 30
+          exit_period: 15
+          stop_loss_multiplier: 2.5
+          take_profit_multiplier: 5.0
+        - name: "mid_vol"
+          max_atr_percent: 10.0
+          entry_period: 20
+          exit_period: 10
+          stop_loss_multiplier: 2.0
+          take_profit_multiplier: 4.0
+        - name: "high_vol"
+          max_atr_percent: 100.0
+          entry_period: 10
+          exit_period: 5
+          stop_loss_multiplier: 1.5
+          take_profit_multiplier: 3.0
+
+# ==================== 篩選設定 ====================
+screening:
+  # 基礎篩選條件
+  top_n: 5                          # 精選標的數量
+  min_volume_24h: 5000000           # 最小24h交易量 $5M
+  min_atr_percent: 3.0              # 最小波動率 3%
+  max_atr_percent: 20.0             # 最大波動率 20%
+  min_trend_score: 0.5              # 最小趨勢強度
+
+  market_data:
+    interval: "4h"
+    days: 30
+  
+  # 市場偏好
+  prefer_trending: true             # 優先趨勢市場
+  prefer_high_volume: true          # 優先高流動性
+  
+  # 篩選頻率
+  schedule:
+    daily: "08:00"                  # 每日主要篩選
+    intraday: "*/6 * * * *"         # 每6小時快速掃描
+  
+  # 排除列表（可選）
+  exclude_symbols:
+    - "USDC/USDT"                   # 穩定幣對
+    - "BUSD/USDT"
+  
+  # 優先列表（可選）
+  priority_symbols:
+    - "BTC/USDT"
+    - "ETH/USDT"
+
+# ==================== AI 設定 ====================
+ai_enhancement:
+  enabled: true
+  model_path: "models/market_classifier.pkl"
+  min_training_samples: 500
+  retrain_interval_hours: 24
+  
+  # AI 特徵
+  features:
+    - volatility_7d
+    - trend_strength
+    - volume_ratio
+    - rsi_14
+    - price_to_ma20_ratio
+    - macd_histogram
+  
+  # 動態參數優化
+  dynamic_optimization:
+    enabled: true
+    optimization_interval_hours: 6
+    use_cached_on_disconnect: true
+  
+  # 市場狀態分類
+  market_regimes:
+    - trending_up       # 上升趨勢
+    - trending_down     # 下降趨勢
+    - ranging_high_vol  # 高波動區間
+    - ranging_low_vol   # 低波動區間
+    - volatile          # 極端波動
+
+# ==================== 風險管理 ====================
+risk_management:
+  # 止損設定
+  strict_stop_loss: true
+  trailing_stop: true
+  trailing_stop_activation: 0.02    # 2% 獲利後啟動
+  trailing_stop_distance: 0.01      # 1% 回撤止盈
+  
+  # 熔斷機制
+  circuit_breaker:
+    enabled: true
+    daily_loss_trigger: 0.05        # 5% 單日虧損熔斷
+    consecutive_losses: 3           # 連續3次虧損暫停
+    cooldown_minutes: 60            # 冷卻期60分鐘
+  
+  # 合約特殊風險
+  futures_risk:
+    max_leverage_per_position: 10.0
+    min_liquidation_distance: 0.15  # 15% 最小強平距離
+    max_margin_usage: 0.5           # 50% 最大保證金使用率
+    force_reduce_threshold: 0.7     # 70% 強制減倉
+  
+  # 波動率調整
+  volatility_adjustment: true
+  max_positions_high_vol: 3         # 高波動時最大倉位
+  reduce_size_high_vol: 0.5         # 高波動時減少倉位50%
+
+# ==================== 資料來源 ====================
+data_sources:
+  primary:
+    exchange: "binance"
+    spot_api: "https://api.binance.com"
+    futures_api: "https://fapi.binance.com"
+    rate_limit: 1200  # requests/minute
+  
+  backup:
+    exchange: "bybit"
+    enabled: false
+  
+  fundamental:
+    coingecko:
+      enabled: true
+      api_key: ""  # 免費層
+      rate_limit: 50  # calls/minute
+  
+  # 資料更新頻率
+  update_intervals:
+    klines: "5m"         # K線更新
+    tickers: "1m"        # 行情更新
+    orderbook: "500ms"   # 訂單簿更新（合約用）
+
+# ==================== 通知設定 ====================
+notifications:
+  discord:
+    enabled: true
+    bot_token: ""  # 需填入
+    channels:
+      trading_alerts: ""      # 交易訊號
+      screening_reports: ""   # 篩選報告
+      daily_reports: ""       # 每日摘要
+      system_logs: ""         # 系統日誌
+    
+    notification_levels:
+      trades: true
+      screening: true
+      errors: true
+      system_status: true
+  
+  telegram:
+    enabled: false
+    bot_token: ""
+    chat_id: ""
+
+# ==================== 備份與記錄 ====================
+storage:
+  database:
+    type: "sqlite"
+    path: "data/trading.db"
+    backup_interval_hours: 24
+  
+  github_backup:
+    enabled: true
+    repository: ""  # 私有倉庫
+    branch: "main"
+    auto_commit: true
+    commit_interval_hours: 6
+  
+  logs:
+    level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+    file: "logs/trading.log"
+    rotation: "1 day"
+    retention: "30 days"
+  
+  # 交易記錄
+  trade_history:
+    format: "csv"
+    path: "data/trades/"
+    keep_years: 5
+
+# ==================== 監控儀表板 ====================
+dashboard:
+  enabled: true
+  type: "streamlit"
+  host: "0.0.0.0"
+  port: 8501
+  refresh_interval: 30  # 秒
+  
+  features:
+    - portfolio_overview
+    - screening_results
+    - trade_history
+    - performance_metrics
+    - risk_analysis
+    - ai_insights
+
+# ==================== 斷線恢復 ====================
+recovery:
+  auto_restart: true
+  max_reconnect_attempts: 10
+  reconnect_delay_seconds: 30
+  exponential_backoff: true
+  
+  # 狀態恢復
+  state_recovery:
+    enabled: true
+    checkpoint_interval_minutes: 5
+    restore_positions: true
+    restore_parameters: true
+  
+  # 安全模式
+  safe_mode:
+    enabled: true
+    trigger_conditions:
+      - "consecutive_failures > 3"
+      - "api_errors > 10"
+    safe_mode_actions:
+      - "close_all_positions"
+      - "notify_admin"
+      - "wait_for_manual_restart"
+
+# ==================== 開發與測試 ====================
+development:
+  # 回測設定
+  backtesting:
+    enabled: false
+    start_date: "2024-01-01"
+    end_date: "2024-12-31"
+    initial_capital: 1000.0
+  
+  # 紙上交易
+  paper_trading:
+    enabled: true
+    simulate_slippage: true
+    slippage_bps: 5  # 5 basis points
+    simulate_fees: true
+    fee_rate: 0.001  # 0.1%
+  
+  # 效能監控
+  performance:
+    profiling: false
+    memory_limit_mb: 2048
+    cpu_limit_percent: 80
+
+# ==================== API 金鑰（需填入）====================
+api_keys:
+  binance:
+    spot:
+      api_key: ""
+      api_secret: ""
+      testnet: true  # 使用測試網
+    
+    futures:
+      api_key: ""
+      api_secret: ""
+      testnet: true
+  
+  coingecko:
+    api_key: ""  # 免費層可留空
+  
+  discord:
+    bot_token: ""
+  
+  telegram:
+    bot_token: ""
+
+# ==================== 警告與免責聲明 ====================
+disclaimer:
+  risk_warning: |
+    加密貨幣交易具有高風險，可能導致全部資金損失。
+    合約交易使用槓桿會放大風險。
+    本系統僅供教育和研究用途。
+    請勿投資超過您能承受損失的資金。
+  
+  no_financial_advice: |
+    本系統不提供財務建議。
+    所有交易決策由用戶自行承擔。
+    過去表現不代表未來結果。

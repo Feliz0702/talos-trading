@@ -1,0 +1,202 @@
+# ============================================
+# Talos Crypto Trading System v2.0
+# Git 忽略文件
+# ============================================
+
+# ========== Python ==========
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ========== 虛擬環境 ==========
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+
+# ========== 環境變數與配置 ==========
+.env
+.env.local
+.env.*.local
+config/secrets.yaml
+config/api_keys.yaml
+*.key
+*.pem
+
+# ========== 日誌文件 ==========
+logs/
+*.log
+log/
+*.log.*
+
+# ========== 數據文件 ==========
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.csv
+*.xlsx
+*.json
+!config/*.json
+!.gitkeep
+
+# ========== AI 模型 ==========
+models/*.pkl
+models/*.h5
+models/*.pt
+models/*.pth
+models/*.joblib
+models/*.onnx
+!models/.gitkeep
+
+# ========== 備份 ==========
+backups/
+*.bak
+*.backup
+*.old
+
+# ========== IDE 設置 ==========
+# VSCode
+.vscode/
+*.code-workspace
+
+# PyCharm
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+
+# Emacs
+*~
+\#*\#
+.\#*
+
+# ========== 作業系統 ==========
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# ========== Jupyter Notebook ==========
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+notebook/
+notebooks/.ipynb_checkpoints/
+
+# ========== 測試與覆蓋率 ==========
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.pytest_cache/
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+
+# ========== 文檔 ==========
+docs/_build/
+site/
+
+# ========== 暫存文件 ==========
+*.tmp
+*.temp
+tmp/
+temp/
+cache/
+.cache/
+
+# ========== 編譯文件 ==========
+*.pyc
+*.pyo
+*.pyd
+.Python
+__pycache__/
+
+# ========== 密鑰與證書 ==========
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+
+# ========== 交易數據（敏感） ==========
+data/historical/*.csv
+data/trades/*.json
+data/backups/*.zip
+reports/
+
+# ========== 系統特定 ==========
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+
+# ========== 打包 ==========
+*.tar
+*.tar.gz
+*.zip
+*.rar
+*.7z
+
+# ========== 其他 ==========
+*.pid
+*.seed
+*.pid.lock
+.vscode/
+.env.test
+
+# ========== 保留空目錄 ==========
+!data/.gitkeep
+!models/.gitkeep
+!logs/.gitkeep
+!backups/.gitkeep
